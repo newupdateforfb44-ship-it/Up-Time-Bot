@@ -2,13 +2,13 @@
 // Pings every saved link on its own interval so sleeping hosts (like Render free) stay awake.
 
 // ---------- SETTINGS (change these if you like) ----------
-const MIN_INTERVAL = 5;          // minimum minutes between pings
+const MIN_INTERVAL = 500;          // minimum minutes between pings
 const MAX_INTERVAL = 1440;       // maximum minutes (24 hours)
-const MAX_LINKS_PER_USER = 5;    // links each person can add
-const MAX_PINGS_PER_RUN = 35;    // pings per minute (free plan allows ~50 outgoing requests per run)
-const MAX_ALERTS_PER_RUN = 10;   // Telegram alerts per minute
+const MAX_LINKS_PER_USER = 100;    // links each person can add
+const MAX_PINGS_PER_RUN = 350;    // pings per minute (free plan allows ~50 outgoing requests per run)
+const MAX_ALERTS_PER_RUN = 100;   // Telegram alerts per minute
 const PING_TIMEOUT_MS = 15000;   // wait up to 15s for a site to answer
-const FAILS_BEFORE_DOWN = 2;     // failed checks in a row before sending a DOWN alert
+const FAILS_BEFORE_DOWN = 20;     // failed checks in a row before sending a DOWN alert
 // ----------------------------------------------------------
 
 let schemaReady = false;
