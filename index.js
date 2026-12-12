@@ -2,13 +2,14 @@
 // Pings every saved link on its own interval so sleeping hosts (like Render free) stay awake.
 
 // ---------- SETTINGS (change these if you like) ----------
-const MIN_INTERVAL = 500;          // minimum minutes between pings
+const MIN_INTERVAL = 5;          // minimum minutes between pings
 const MAX_INTERVAL = 1440;       // maximum minutes (24 hours)
-const MAX_LINKS_PER_USER = 100;    // links each person can add
-const MAX_PINGS_PER_RUN = 350;    // pings per minute (free plan allows ~50 outgoing requests per run)
-const MAX_ALERTS_PER_RUN = 100;   // Telegram alerts per minute
+const MAX_LINKS_PER_USER = 500;  // links each person can add
+const MAX_PINGS_PER_RUN = 35;    // pings per minute (free plan allows ~50 outgoing requests per run)
+const MAX_ALERTS_PER_RUN = 10;   // Telegram alerts per minute
+const LIST_PAGE_CHARS = 3600;    // characters per /list page (Telegram limit is 4096)
 const PING_TIMEOUT_MS = 15000;   // wait up to 15s for a site to answer
-const FAILS_BEFORE_DOWN = 20;     // failed checks in a row before sending a DOWN alert
+const FAILS_BEFORE_DOWN = 2;     // failed checks in a row before sending a DOWN alert
 // ----------------------------------------------------------
 
 let schemaReady = false;
@@ -158,7 +159,7 @@ function helpText() {
     `Uptime Keeper 🟢\n` +
     `Send me a website link and I will visit it on a schedule so it stays awake.\n\n` +
     `/add <link> <minutes> - start pinging (${MIN_INTERVAL} to ${MAX_INTERVAL} minutes)\n` +
-    `/list - see your links\n` +
+    `/list [page] - see your links (paged)\n` +
     `/remove <id> - stop pinging a link\n` +
     `/help - show this message\n\n` +
     `Example: /add https://mysite.com 5\n` +
@@ -215,12 +216,36 @@ async function handleMessage(env, msg) {
       .bind(chatId)
       .all();
     if (!results.length) return send(env, chatId, 'You have no links yet. Use /add <link> <minutes>.');
+
     const lines = results.map((l) => {
       const icon = l.last_status === 'up' ? '✅' : l.last_status === 'down' ? '🔴' : '⏳';
       const code = l.last_code ? ` (code ${l.last_code})` : '';
-      return `${icon} #${l.id} ${l.url}\nevery ${l.interval_min} min${code}`;
+      const shownUrl = l.url.length > 150 ? l.url.slice(0, 147) + '...' : l.url;
+      return `${icon} #${l.id} ${shownUrl}\nevery ${l.interval_min} min${code}`;
     });
-    return send(env, chatId, lines.join('\n\n'));
+
+    // Telegram messages max out at 4096 characters, so split into pages
+    const pages = [];
+    let cur = '';
+    for (const line of lines) {
+      if (cur && cur.length + line.length + 2 > LIST_PAGE_CHARS) {
+        pages.push(cur);
+        cur = '';
+      }
+      cur += (cur ? '\n\n' : '') + line;
+    }
+    if (cur) pages.push(cur);
+
+    let page = args[0] ? Number(args[0]) : 1;
+    if (!Number.isInteger(page) || page < 1) page = 1;
+    if (page > pages.length) page = pages.length;
+
+    let out = pages[page - 1];
+    if (pages.length > 1) {
+      out += `\n\nPage ${page} of ${pages.length} (${results.length} links)`;
+      if (page < pages.length) out += `\nNext: /list ${page + 1}`;
+    }
+    return send(env, chatId, out);
   }
 
   if (cmd === '/remove') {
