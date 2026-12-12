@@ -2,6 +2,9 @@ name = "up-time-bot"
 main = "index.js"
 compatibility_date = "2025-09-01"
 
+# Keep variables/secrets set in the Cloudflare dashboard when redeploying
+keep_vars = true
+
 # Runs the pinger every minute
 [triggers]
 crons = ["* * * * *"]
