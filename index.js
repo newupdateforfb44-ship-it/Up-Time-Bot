@@ -5,11 +5,11 @@
 const MIN_INTERVAL = 5;          // minimum minutes between pings
 const MAX_INTERVAL = 1440;       // maximum minutes (24 hours)
 const MAX_LINKS_PER_USER = 500;  // links each person can add
-const MAX_PINGS_PER_RUN = 35;    // pings per minute (free plan allows ~50 outgoing requests per run)
-const MAX_ALERTS_PER_RUN = 10;   // Telegram alerts per minute
+const MAX_PINGS_PER_RUN = 350;   // pings per minute (needs Workers Paid; free plan allows ~50 outgoing requests per run)
+const MAX_ALERTS_PER_RUN = 100;  // Telegram alerts per minute
 const LIST_PAGE_CHARS = 3600;    // characters per /list page (Telegram limit is 4096)
 const PING_TIMEOUT_MS = 15000;   // wait up to 15s for a site to answer
-const FAILS_BEFORE_DOWN = 2;     // failed checks in a row before sending a DOWN alert
+const FAILS_BEFORE_DOWN = 20;   // failed checks in a row before sending a DOWN alert
 // ----------------------------------------------------------
 
 let schemaReady = false;
@@ -300,7 +300,8 @@ export default {
       return new Response(JSON.stringify(result, null, 2), { headers: { 'content-type': 'application/json' } });
     }
 
-    return new Response('Uptime Keeper is running.');
+    const ready = env.BOT_TOKEN && env.WEBHOOK_SECRET && env.DB;
+    return new Response(ready ? 'Uptime Keeper is running.' : 'Uptime Keeper is running, but BOT_TOKEN, WEBHOOK_SECRET or the DB binding is MISSING. Re-add them in Cloudflare.', { status: ready ? 200 : 500 });
   },
 
   async scheduled(event, env, ctx) {
